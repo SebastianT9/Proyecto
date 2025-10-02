@@ -1,0 +1,134 @@
+<div class="uv-container">
+  <!-- Tarjeta principal estilo Google -->
+  <div class="uv-current-card" [style.background]="getUVBackground()">
+    <div class="uv-current-content">
+      <h2>Índice UV Actual</h2>
+      <div class="uv-value">{{ currentUV?.value || '--' }}</div>
+      <div class="uv-risk-level">{{ currentUV?.riskLevel || 'Cargando...' }}</div>
+      <div class="uv-recommendation">{{ currentUV?.recommendation || '' }}</div>
+    </div>
+  </div>
+
+  <!-- Gráfica en vivo -->
+  <div class="uv-chart-container">
+    <h3>Datos en Tiempo Real</h3>
+    <ngx-charts-line-chart
+      [scheme]="colorScheme"
+      [results]="liveChartData"
+      [xAxis]="chartOptions.showXAxis"
+      [yAxis]="chartOptions.showYAxis"
+      [xAxisLabel]="chartOptions.xAxisLabel"
+      [yAxisLabel]="chartOptions.yAxisLabel"
+      [autoScale]="chartOptions.autoScale"
+      [animations]="chartOptions.animations"
+      (select)="setCurrentUVFromChart($event)">
+      
+      <ng-template #tooltipTemplate let-model="model">
+        <div class="uv-tooltip">
+          <div>Hora: {{ model.name | date:'shortTime' }}</div>
+          <div>UV: {{ model.value }}</div>
+          <div>Nivel: {{ model.extra.riskLevel }}</div>
+        </div>
+      </ng-template>
+    </ngx-charts-line-chart>
+  </div>
+
+  <!-- Tarjeta de estadísticas -->
+<div class="uv-stats-card" *ngIf="stats">
+  <h3>Estadísticas del período</h3>
+  <div class="stats-grid">
+    <div class="stat-item">
+      <div class="stat-value">{{ stats.average | number:'1.1-1' }}</div>
+      <div class="stat-label">Promedio UV</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value">{{ stats.max }}</div>
+      <div class="stat-label">Máximo UV</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value">{{ stats.min }}</div>
+      <div class="stat-label">Mínimo UV</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value">{{ stats.hoursAboveThreshold }}</div>
+      <div class="stat-label">Horas > 5 UV</div>
+    </div>
+  </div>
+</div>
+
+<div class="uv-filters">
+  <!-- Selector de rango rápido -->
+  <mat-form-field>
+    <mat-label>Mostrar últimos</mat-label>
+    <mat-select [(ngModel)]="selectedRange" (selectionChange)="onRangeChange()">
+      <mat-option value="1">24 horas</mat-option>
+      <mat-option value="3">3 días</mat-option>
+      <mat-option value="7">7 días</mat-option>
+      <mat-option value="30">30 días</mat-option>
+      <mat-option value="0">Personalizado</mat-option>
+    </mat-select>
+  </mat-form-field>
+
+  <!-- Filtros de fecha (solo visibles cuando se selecciona "Personalizado") -->
+  <div *ngIf="selectedRange === '0'">
+    <mat-form-field>
+      <mat-label>Fecha inicial</mat-label>
+      <input matInput [matDatepicker]="startPicker" [(ngModel)]="dateRange.start">
+      <mat-datepicker-toggle matSuffix [for]="startPicker"></mat-datepicker-toggle>
+      <mat-datepicker #startPicker></mat-datepicker>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Fecha final</mat-label>
+      <input matInput [matDatepicker]="endPicker" [(ngModel)]="dateRange.end">
+      <mat-datepicker-toggle matSuffix [for]="endPicker"></mat-datepicker-toggle>
+      <mat-datepicker #endPicker></mat-datepicker>
+    </mat-form-field>
+  </div>
+
+  <!-- Nuevo selector para navegar por días específicos -->
+  <mat-form-field *ngIf="selectedRange !== '1'">
+    <mat-label>Día específico</mat-label>
+    <mat-select [(ngModel)]="selectedDay" (selectionChange)="onDayChange()">
+      <mat-option *ngFor="let day of availableDays" [value]="day">
+        {{ day | date:'mediumDate' }}
+      </mat-option>
+    </mat-select>
+  </mat-form-field>
+
+  <button mat-raised-button color="primary" (click)="applyFilters()">Aplicar Filtros</button>
+</div>
+
+
+  <!-- Gráfica de historial -->
+  <div class="uv-chart-container">
+    <h3>Historial</h3>
+    <ngx-charts-line-chart
+      [scheme]="colorScheme"
+      [results]="historyChartData"
+      [xAxis]="chartOptions.showXAxis"
+      [yAxis]="chartOptions.showYAxis"
+      [xAxisLabel]="chartOptions.xAxisLabel"
+      [yAxisLabel]="chartOptions.yAxisLabel"
+      [autoScale]="chartOptions.autoScale"
+      [animations]="chartOptions.animations"
+      (select)="setCurrentUVFromChart($event)">
+      
+      <ng-template #tooltipTemplate let-model="model">
+        <div class="uv-tooltip">
+          <div>Fecha: {{ model.name | date:'short' }}</div>
+          <div>UV: {{ model.value }}</div>
+          <div>Nivel: {{ model.extra.riskLevel }}</div>
+        </div>
+      </ng-template>
+    </ngx-charts-line-chart>
+  </div>
+
+  <!-- Leyenda de colores -->
+  <div class="uv-legend">
+    <div class="uv-legend-item" *ngFor="let level of uvLevels">
+      <span class="uv-legend-color" [style.background]="level.color"></span>
+      <span>{{ level.name }} ({{ level.range }})</span>
+    </div>
+  </div>
+</div>
